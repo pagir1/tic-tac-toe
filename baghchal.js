@@ -14,12 +14,11 @@ const BC_STORAGE_KEY = "baghchal-state";
   const $ = (id) => document.getElementById(id);
   const gameEl = document.querySelector("#bagh-chal .game");
   const svg = $("bc-board");
-  // Tab groups (radioGroup comes from script.js); defaults in the HTML: vs Computer, Goats
-  const modeEl = radioGroup("bc-mode");
-  const sideEl = radioGroup("bc-side");
+  // Mode and side are chosen on the setup screen (game-shell.js) and applied on PLAY
+  const modeEl = { value: "cpu" }; // default: vs Computer
+  const sideEl = { value: "G" };   // default: Goats
   const statusEl = $("bc-status");
-  const overModal = $("bc-over");
-  const helpModal = $("bc-help");
+  let shell = null;                // GameShell controller (setup, top bar, pause, results)
 
   const scores = { tiger: 0, goat: 0, draw: 0 };
   let state, history, selected, cpuTimer;
@@ -143,6 +142,7 @@ const BC_STORAGE_KEY = "baghchal-state";
     for (const k of Object.keys(scores)) $(`bc-score-${k}`).textContent = scores[k];
 
     statusEl.textContent = statusText();
+    statusEl.classList.toggle("is-cpu", !state.over && isCpuTurn());
 
     // hints
     hintsLayer.textContent = "";
@@ -176,7 +176,7 @@ const BC_STORAGE_KEY = "baghchal-state";
     });
 
     $("bc-undo").disabled = state.over || history.length === 0;
-    $("bc-draw").disabled = Boolean(state.over);
+    if ($("bc-draw")) $("bc-draw").disabled = Boolean(state.over);
   }
 
   // ---------- live counters (goats left to place / goats captured) ----------
@@ -235,6 +235,11 @@ const BC_STORAGE_KEY = "baghchal-state";
       caught === 0 ? `Tigers need ${CAPTURES_TO_WIN} to win` :
       `Tigers need ${need} more`;
 
+    // Top bar (game-shell.js): goats left (or on board) and captures, amber at 2, red at 3+
+    const grew = Boolean(hudPrev && caught > hudPrev.caught);
+    shell?.setStatus(`${placing ? `Goats left: ${left}/${GOATS_TOTAL}` : `On board: ${onBoard}`} · ` +
+      `Captured: <b data-level="${captureLevel(caught)}"${grew ? ' class="flash"' : ""}>${caught}</b>/${CAPTURES_TO_WIN}`);
+
     // Flash a card when its number changes, and announce it for screen readers
     if (hudPrev) {
       if (caught > hudPrev.caught) {
@@ -263,10 +268,9 @@ const BC_STORAGE_KEY = "baghchal-state";
       return `${state.over.winner === "tiger" ? "🐅 Tigers" : "🐐 Goats"} win!`;
     }
     const side = state.turn;
-    if (isCpuTurn()) return `Computer (${NAME[side]}s) is thinking…`;
-    const who = isCpu() ? "Your turn" : `${ICON[side]} ${NAME[side]}'s turn`;
-    if (side === GOAT) return state.toPlace > 0 ? `${who}: place a goat` : `${who}: move a goat`;
-    return `${who}: move or capture`;
+    if (isCpuTurn()) return `Computer's turn ${ICON[side]}`;
+    if (isCpu()) return `Your turn ${ICON[side]}`;
+    return `${side === GOAT ? "Goats'" : "Tigers'"} turn ${ICON[side]}`;
   }
 
   // ---------- input ----------
@@ -313,7 +317,6 @@ const BC_STORAGE_KEY = "baghchal-state";
 
   function restart() {
     clearTimeout(cpuTimer);
-    hideModal(overModal);
     state = BC.newGame();
     history = [];
     selected = null;
@@ -344,15 +347,14 @@ const BC_STORAGE_KEY = "baghchal-state";
     render();
     try { if (winner !== "draw") navigator.vibrate?.([30, 60, 30]); } catch { /* n/a */ }
 
-    let title, icon = winner === "tiger" ? "🐅" : winner === "goat" ? "🐐" : "🤝";
-    if (winner === "draw") title = "It's a draw";
-    else if (isCpu()) title = winner === (humanSide() === TIGER ? "tiger" : "goat") ? "You win! 🎉" : "Computer wins";
-    else title = winner === "tiger" ? "Tigers win!" : "Goats win!";
+    const icon = winner === "tiger" ? "🐅" : winner === "goat" ? "🐐" : "🤝";
+    const cpu = isCpu();
+    const mine = humanSide() === TIGER ? "tiger" : "goat";
+    const outcome = winner === "draw" ? "draw" : cpu && winner !== mine ? "loss" : "win";
+    const title = cpu ? undefined : winner === "draw" ? "Draw" : winner === "tiger" ? "Tigers win" : "Goats win";
     reportGame(winner);
-    $("bc-over-icon").textContent = icon;
-    $("bc-over-title").textContent = title;
-    $("bc-over-reason").textContent = reason;
-    setTimeout(() => showModal(overModal, $("bc-again")), winner === "draw" ? 0 : 650);
+    setTimeout(() => shell?.showResults({ outcome, cpu, title, icon: cpu ? undefined : icon, reason }),
+      winner === "draw" ? 0 : 650);
   }
 
   // Points vs the computer: win as Goats 15, as Tigers 10, draw 3 (after 40+ moves)
@@ -386,41 +388,48 @@ const BC_STORAGE_KEY = "baghchal-state";
     finish();
   }
 
-  // ---------- modals ----------
+  // ---------- wiring (setup, top bar, pause, results and How to play: game-shell.js) ----------
 
-  let lastFocus = null;
-  function showModal(m, focusEl) {
-    lastFocus = document.activeElement;
-    m.hidden = false;
-    (focusEl || m.querySelector("button")).focus();
-  }
-  function hideModal(m) {
-    if (m.hidden) return;
-    m.hidden = true;
-    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
-  }
-  [overModal, helpModal].forEach((m) =>
-    m.addEventListener("click", (e) => { if (e.target === m && m === helpModal) hideModal(m); }));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hideModal(helpModal);
-  });
-
-  // ---------- wiring ----------
-
-  $("bc-restart").addEventListener("click", restart);
   $("bc-undo").addEventListener("click", undo);
-  $("bc-draw").addEventListener("click", offerDraw);
-  $("bc-again").addEventListener("click", restart);
-  $("bc-home").addEventListener("click", () => {
-    hideModal(overModal);
-    restart();
-    document.querySelector("#bagh-chal .back").click();
-  });
-  $("bc-rules").addEventListener("click", () => showModal(helpModal, $("bc-help-close")));
-  $("bc-help-close").addEventListener("click", () => hideModal(helpModal));
-  modeEl.addEventListener("change", () => { save(); restart(); });
-  sideEl.addEventListener("change", () => { save(); restart(); });
 
   load();
   restart();
+  shell = window.GameShell?.register({
+    id: "bagh-chal",
+    title: "Bagh Chal",
+    icon: "🐅",
+    bg: "bagh",
+    theme: "#1f0f22",
+    modes: [{ value: "cpu", label: "🤖 vs Computer" }, { value: "pvp", label: "👥 2 Players" }],
+    sides: {
+      label: "Play as",
+      options: [
+        { value: "G", icon: "🐐", name: "Goats", sub: "Trap all 4 tigers" },
+        { value: "T", icon: "🐅", name: "Tigers", sub: "Eat 5 goats" },
+      ],
+    },
+    getSetup: () => ({ mode: modeEl.value, side: sideEl.value }),
+    start(setup) {
+      modeEl.value = setup.mode;
+      sideEl.value = setup.side;
+      save();
+      restart();
+    },
+    pause() { clearTimeout(cpuTimer); },
+    resume() { maybeCpu(); },
+    inProgress: () => !state.over && history.length > 0,
+    isOver: () => Boolean(state.over),
+    turnEl: statusEl,
+    underEl: $("bc-under"),
+    scoreEl: $("bc-scores"),
+    extras: [{
+      id: "bc-draw",
+      label: "Offer draw 🤝",
+      confirm: { title: "End this game as a draw?", body: "Progress will be lost.", ok: "Draw", cancel: "Keep playing" },
+      onClick: offerDraw,
+    }],
+    helpEl: $("bc-help"),
+    resultId: "bc-result",
+  });
+  render(); // fill the top bar now that the shell exists
 })();

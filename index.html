@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- status bar colour: dark home screen; home.js switches it for the game screens -->
-  <meta name="theme-color" id="theme-color" content="#0d1017">
+  <meta name="theme-color" id="theme-color" content="#160f33">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Nepaligames">
@@ -38,18 +38,31 @@
   <link rel="stylesheet" href="baghchal.css">
   <link rel="stylesheet" href="momo.css">
   <link rel="stylesheet" href="account.css">
+  <link rel="stylesheet" href="game-shell.css">
 </head>
-<body>
-  <!-- ================= HOME ================= -->
-  <section id="home" class="view home-view ng-dark" aria-label="Nepaligames home">
+<body data-bg="home">
+  <!-- fixed background behind every tab (home.css, section 1b of the design spec) -->
+  <div class="ng-bg" id="ng-bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
+  <!-- ================= HOME (tab) ================= -->
+  <section id="home" class="view home-view tab-view ng-dark" aria-label="Nepaligames home">
     <div class="home">
-      <header class="ng-header">
-        <div class="ng-brand">
+      <div class="ng-top">
+        <!-- Nepal photo slider: slides are built by slider.js from NEPAL_PHOTOS -->
+        <section class="ng-slider" id="ng-slider" aria-roledescription="carousel" aria-label="Photos of Nepal">
+          <div class="ng-slides" id="ng-slides"></div>
+          <div class="ng-dots" id="ng-dots" role="group" aria-label="Choose a photo"></div>
+        </section>
+        <header class="ng-header ng-header-over">
           <p class="ng-logo">nepali<span>games</span>.</p>
-          <p class="ng-tag">Your little piece of Nepal 🇳🇵</p>
-        </div>
-        <button class="ng-avatar" id="ng-avatar" aria-label="Your profile"><span id="ng-avatar-letter">👤</span></button>
-      </header>
+          <button class="ng-avatar" id="ng-avatar" type="button" data-profile aria-label="Your profile"><span class="ng-avatar-letter" id="ng-avatar-letter">👤</span></button>
+        </header>
+      </div>
+
+      <div class="ng-greet">
+        <h1 class="ng-hello"><span class="ng-hello-pre" id="ng-hello-pre">Namaste</span><span class="ng-hello-name" id="ng-hello-name"></span><span class="ng-hello-end">! 🙏</span></h1>
+        <span class="ng-streak" id="ng-streak" hidden>🔥 <b id="ng-streak-text">1 day</b></span>
+      </div>
 
       <!-- shown only inside WhatsApp / Messenger / Facebook / Instagram browsers (install.js) -->
       <div class="ng-inapp" id="ng-inapp" role="note" hidden>
@@ -62,14 +75,6 @@
         <button class="ng-banner-close" id="ng-banner-close" aria-label="Hide for today">×</button>
       </div>
 
-      <div class="ng-greet">
-        <div class="ng-greet-text">
-          <h1 class="ng-hello"><span class="ng-hello-pre" id="ng-hello-pre">Namaste</span><span class="ng-hello-name" id="ng-hello-name"></span><span class="ng-hello-end">! 🙏</span></h1>
-          <p class="ng-greet-sub">Ready to take the crown?</p>
-        </div>
-        <span class="ng-streak" id="ng-streak" hidden>🔥 <b id="ng-streak-text">1 day</b></span>
-      </div>
-
       <div class="ng-install" id="ng-install" hidden>
         <img class="ng-install-icon" src="icons/icon-192.png" alt="" width="40" height="40">
         <p class="ng-install-text">📲 Add Nepaligames to your home screen</p>
@@ -77,36 +82,16 @@
         <button class="ng-install-close" id="ng-install-close" type="button" aria-label="Not now">×</button>
       </div>
 
-      <section class="ng-hero" id="ng-hero" data-state="loading" aria-labelledby="ng-hero-kicker">
-        <p class="ng-hero-kicker" id="ng-hero-kicker">👑 This week's champion</p>
-        <p class="ng-hero-name" id="ng-hero-name"><span class="skel wide"></span></p>
-        <p class="ng-hero-pts" id="ng-hero-pts"><span class="skel"></span></p>
-        <button class="ng-hero-btn" id="ng-hero-btn" hidden>Beat them →</button>
-      </section>
+      <div class="ng-chips" role="group" aria-label="Quick play">
+        <button class="ng-chip ng-chip-continue" id="ng-chip-continue" type="button" hidden>▶ Continue <span id="ng-chip-continue-name">Bagh Chal</span></button>
+        <button class="ng-chip" type="button" data-open="bagh-chal">🐐 Quick Bagh Chal</button>
+        <button class="ng-chip" type="button" data-open="tic-tac-toe">❌⭕ Quick Tic Tac Toe</button>
+      </div>
 
-      <section class="ng-continue" id="ng-continue" aria-labelledby="ng-continue-title" hidden>
-        <h2 class="ng-h2" id="ng-continue-title">Continue playing</h2>
-        <button class="ng-continue-row" id="ng-continue-row">
-          <span class="ng-continue-icon" id="ng-continue-icon" aria-hidden="true"></span>
-          <span class="ng-continue-text"><b id="ng-continue-name">Bagh Chal</b><small id="ng-continue-sub"></small></span>
-          <span class="ng-continue-play" aria-hidden="true">▶</span>
-        </button>
-      </section>
-
-      <section aria-labelledby="ng-games-title">
+      <section class="ng-popular" aria-labelledby="ng-games-title">
         <h2 class="ng-h2" id="ng-games-title">Popular games</h2>
+        <!-- these cards, Sports and the coming-soon row are copied into the Games tab by home.js -->
         <div class="ng-games">
-          <button class="ng-card t-ttt" data-game="tic-tac-toe" data-board="tic-tac-toe" aria-label="Play Tic Tac Toe">
-            <span class="ng-card-icon"><span class="mini-board" id="mini-board" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
-            <span class="ng-card-body">
-              <span class="ng-card-name">Tic Tac Toe</span>
-              <span class="ng-card-sub">Beat the computer</span>
-              <span class="ng-crown"><span class="skel"></span></span>
-              <span class="ng-you"></span>
-              <span class="ng-nudge"></span>
-            </span>
-            <span class="ng-card-play" aria-hidden="true">▶</span>
-          </button>
           <button class="ng-card t-bagh" data-game="bagh-chal" data-board="bagh-chal" aria-label="Play Bagh Chal">
             <span class="ng-card-icon"><svg class="icon" viewBox="0 0 64 64" aria-hidden="true">
             <path d="M8 8h48v48H8zM8 20h48M8 32h48M8 44h48M20 8v48M32 8v48M44 8v48M8 8l48 48M56 8 8 56M32 8 8 32l24 24 24-24z" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -123,6 +108,17 @@
             </span>
             <span class="ng-card-play" aria-hidden="true">▶</span>
           </button>
+          <button class="ng-card t-ttt" data-game="tic-tac-toe" data-board="tic-tac-toe" aria-label="Play Tic Tac Toe">
+            <span class="ng-card-icon"><span class="mini-board" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+            <span class="ng-card-body">
+              <span class="ng-card-name">Tic Tac Toe</span>
+              <span class="ng-card-sub">Beat the computer</span>
+              <span class="ng-crown"><span class="skel"></span></span>
+              <span class="ng-you"></span>
+              <span class="ng-nudge"></span>
+            </span>
+            <span class="ng-card-play" aria-hidden="true">▶</span>
+          </button>
           <button class="ng-card t-momo ng-card-local" data-game="momo-rush" aria-label="Play Momo Rush">
             <span class="ng-card-icon"><svg class="icon" viewBox="0 0 64 64" aria-hidden="true">
             <path class="steam" d="M24 15c-3-3 3-5 0-9M32 13c-3-3 3-5 0-9M40 15c-3-3 3-5 0-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/>
@@ -132,11 +128,31 @@
             <span class="ng-card-body">
               <span class="ng-card-name">Momo Rush</span>
               <span class="ng-card-sub">Fold fast, serve hot</span>
-              <span class="ng-you" id="ng-momo-best">🏆 Your best: 0</span>
+              <span class="ng-you ng-momo-best">🏆 Your best: 0</span>
             </span>
             <span class="ng-card-play" aria-hidden="true">▶</span>
           </button>
         </div>
+      <a class="sports-card" href="https://pagir1.github.io/sports/" aria-label="Open Sports: NBA predictions and more">
+        <span class="sports-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <circle cx="24" cy="24" r="17"/>
+            <path d="M7 24h34M24 7v34M12 12c6 5 6 19 0 24M36 12c-6 5-6 19 0 24"/>
+          </svg>
+        </span>
+        <span class="sports-text">
+          <span class="sports-name">Sports</span>
+          <span class="sports-sub">NBA predictions and more</span>
+        </span>
+        <span class="sports-badge">Live</span>
+        <span class="sports-go" aria-hidden="true">›</span>
+      </a>
+        <button class="ng-visit-card" id="ng-visit-card" type="button" aria-label="Visit Nepal: destinations, festivals and travel tips. Coming soon">
+          <img src="images/nepal/everest-region-tile.webp" alt="" loading="lazy" decoding="async">
+          <span class="ng-visit-badge">Coming soon</span>
+          <span class="ng-visit-title">🏔️ Visit Nepal</span>
+          <span class="ng-visit-sub">Discover destinations, festivals and travel tips. Coming soon</span>
+        </button>
         <div class="ng-soon">
           <button class="ng-soon-card t-langur" data-name="Langur Burja">
             <svg class="icon" viewBox="0 0 64 64" aria-hidden="true">
@@ -176,7 +192,69 @@
         </div>
       </section>
 
-      <section class="ng-lb" aria-labelledby="ng-lb-title">
+      <footer class="site-footer">
+        <p><a href="privacy.html">Privacy</a> · <a href="#visit-nepal" data-credits>Photo credits</a></p>
+        <p>© 2026 NepaliGamesUS. All rights reserved.</p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= GAMES (tab) ================= -->
+  <section id="games" class="view home-view tab-view ng-dark" aria-labelledby="ng-games-tab-title" hidden>
+    <div class="home">
+      <header class="ng-tabhead">
+        <h1 id="ng-games-tab-title">Games</h1>
+        <button class="ng-avatar" type="button" data-profile aria-label="Your profile"><span class="ng-avatar-letter">👤</span></button>
+      </header>
+      <div class="ng-games-tab" id="ng-games-tab-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= VISIT NEPAL (tab, coming soon) ================= -->
+  <section id="visit-nepal" class="view home-view tab-view ng-dark" aria-labelledby="ng-visit-title" hidden>
+    <div class="home">
+      <div class="ng-top ng-visit-hero">
+        <img src="images/nepal/annapurna-village.webp" alt="Hill village below Annapurna South" loading="lazy" decoding="async">
+        <div class="ng-visit-hero-text">
+          <h1 id="ng-visit-title">Visit Nepal</h1>
+          <p>Coming soon</p>
+        </div>
+        <header class="ng-header ng-header-over">
+          <span></span>
+          <button class="ng-avatar" type="button" data-profile aria-label="Your profile"><span class="ng-avatar-letter">👤</span></button>
+        </header>
+      </div>
+      <p class="ng-visit-intro">Destinations, festivals and travel tips from Nepal are on the way. Here is a first look at where we're going.</p>
+      <!-- tiles are built by slider.js from VISIT_NEPAL_TILES; they are not buttons -->
+      <div class="ng-tiles" id="ng-tiles"></div>
+      <details class="ng-credits" id="ng-credits">
+        <summary>Photo credits</summary>
+        <ul class="ng-credits-list" id="ng-credits-list"></ul>
+        <p class="ng-credits-note">Photos are resized and recompressed copies of the originals. The CC BY-SA versions are shared under the same license.</p>
+      </details>
+      <footer class="site-footer">
+        <p><a href="privacy.html">Privacy</a></p>
+        <p>© 2026 NepaliGamesUS. All rights reserved.</p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= LEADERBOARD (tab) ================= -->
+  <section id="leaderboard" class="view home-view tab-view ng-dark" aria-labelledby="ng-lb-tab-title" hidden>
+    <div class="home">
+      <header class="ng-tabhead">
+        <h1 id="ng-lb-tab-title">Leaderboard</h1>
+        <button class="ng-avatar" type="button" data-profile aria-label="Your profile"><span class="ng-avatar-letter">👤</span></button>
+      </header>
+      <fieldset class="ng-segbar" id="ng-lb-filter">
+        <legend class="sr-only">Show</legend>
+        <label><input type="radio" name="ng-lb-filter" value="all" checked><span>All games</span></label>
+        <label><input type="radio" name="ng-lb-filter" value="bagh-chal"><span>Bagh Chal</span></label>
+        <label><input type="radio" name="ng-lb-filter" value="tic-tac-toe"><span>Tic Tac Toe</span></label>
+      </fieldset>
+      <ul class="ng-champs" id="ng-champs" aria-label="Champions this week"></ul>
+      <p class="ng-me-card" id="ng-me-card" hidden></p>
+      <section class="ng-lb" id="ng-lb-section" aria-labelledby="ng-lb-title">
         <h2 class="ng-h2" id="ng-lb-title">Weekly leaderboard <small>Resets Monday</small></h2>
         <ol class="ng-board" id="ng-board" data-state="loading">
           <li class="ng-row skel-row"><span class="skel"></span></li>
@@ -184,123 +262,66 @@
           <li class="ng-row skel-row"><span class="skel"></span></li>
         </ol>
       </section>
-
-      <a class="sports-card" href="https://pagir1.github.io/sports/" aria-label="Open Sports: NBA predictions and more">
-        <span class="sports-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-            <circle cx="24" cy="24" r="17"/>
-            <path d="M7 24h34M24 7v34M12 12c6 5 6 19 0 24M36 12c-6 5-6 19 0 24"/>
-          </svg>
-        </span>
-        <span class="sports-text">
-          <span class="sports-name">Sports</span>
-          <span class="sports-sub">NBA predictions and more</span>
-        </span>
-        <span class="sports-badge">Live</span>
-        <span class="sports-go" aria-hidden="true">›</span>
-      </a>
-
-      <footer class="site-footer">
-        <p><a href="privacy.html">Privacy</a></p>
-        <p>© 2026 NepaliGamesUS. All rights reserved.</p>
-      </footer>
+      <p class="ng-lb-note" id="ng-lb-note" hidden></p>
     </div>
-
   </section>
 
-  <!-- ================= TIC TAC TOE ================= -->
-  <section id="tic-tac-toe" class="view game-view" aria-label="Tic Tac Toe" hidden>
-    <main class="game">
-      <header class="top">
-        <button class="back" id="back" aria-label="Back to all games">‹ Games</button>
-        <div class="top-title">
-          <p class="brand">Nepaligamesus</p>
-          <h1>Tic Tac Toe</h1>
+  <!-- bottom tab bar: shown on the four tabs, hidden on every game screen -->
+  <nav class="ng-nav ng-dark" id="ng-nav" aria-label="Main">
+    <a href="#home" data-tab="home"><span class="ng-nav-ic" aria-hidden="true">🏠</span><span class="ng-nav-label">Home</span></a>
+    <a href="#games" data-tab="games"><span class="ng-nav-ic" aria-hidden="true">🎮</span><span class="ng-nav-label">Games</span></a>
+    <a href="#visit-nepal" data-tab="visit-nepal"><span class="ng-nav-ic" aria-hidden="true">🏔️</span><span class="ng-nav-label">Visit Nepal</span></a>
+    <a href="#leaderboard" data-tab="leaderboard"><span class="ng-nav-ic" aria-hidden="true">🏆</span><span class="ng-nav-label">Leaderboard</span></a>
+  </nav>
+
+
+  <!-- ================= TIC TAC TOE =================
+       Setup, top bar, pause and results are built around this board by game-shell.js -->
+  <section id="tic-tac-toe" class="view game-view ng-dark" aria-label="Tic Tac Toe" hidden>
+    <div class="game gs-stage ttt-stage">
+      <div class="gs-boardarea">
+        <div class="gs-boardpanel">
+          <div id="board" class="board" role="grid" aria-label="Tic Tac Toe board"></div>
         </div>
-        <span class="top-spacer" aria-hidden="true"></span>
-      </header>
-
-      <div class="scoreboard">
-        <div class="score x"><span>X</span><strong id="score-x">0</strong></div>
-        <div class="score draw"><span>Draws</span><strong id="score-draw">0</strong></div>
-        <div class="score o"><span>O</span><strong id="score-o">0</strong></div>
       </div>
+    </div>
+    <!-- moved into the top bar / pause menu by game-shell.js -->
+    <p id="status" class="status" aria-live="polite">X's turn</p>
+    <div id="ttt-scores" aria-label="Series score" hidden>
+      <p>X <b id="score-x">0</b></p><p>Draws <b id="score-draw">0</b></p><p>O <b id="score-o">0</b></p>
+      <button id="reset" type="button">Reset scores</button>
+    </div>
 
-      <fieldset class="seg mode-seg" id="mode">
-        <legend class="sr-only">Mode</legend>
-        <label><input type="radio" name="mode" value="pvp"><span>👥 2 Players</span></label>
-        <label><input type="radio" name="mode" value="cpu" checked><span>🤖 vs Computer</span></label>
-      </fieldset>
-
-      <fieldset class="seg diff-seg cpu-only" id="difficulty">
-        <legend class="sr-only">Difficulty</legend>
-        <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
-        <label><input type="radio" name="difficulty" value="medium" checked><span>Medium</span></label>
-        <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
-      </fieldset>
-
-      <p class="points-note" id="ttt-points-note" hidden>Play Medium or Hard to earn points</p>
-
-      <p id="status" class="status" aria-live="polite">X's turn</p>
-
-      <div class="board-wrap">
-        <div id="board" class="board" role="grid" aria-label="Tic Tac Toe board"></div>
-      </div>
-
-      <div class="actions">
-        <button id="restart">New Round</button>
-        <button id="reset" class="secondary">Reset Scores</button>
-      </div>
-    </main>
-
-    <!-- Round over (vs Computer) -->
-    <div class="modal" id="ttt-over" role="dialog" aria-modal="true" aria-labelledby="ttt-over-title" hidden>
-      <div class="modal-card ttt-over-card">
-        <p class="modal-icon" id="ttt-over-icon">🎉</p>
-        <h2 id="ttt-over-title">You win!</h2>
-        <div class="ng-result" id="ttt-result"></div>
+    <!-- How to play -->
+    <div class="modal" id="ttt-help" role="dialog" aria-modal="true" aria-labelledby="ttt-help-title" hidden>
+      <div class="modal-card help">
+        <h2 id="ttt-help-title">How to play Tic Tac Toe</h2>
+        <ul>
+          <li><strong>Get 3 in a row</strong> (across, down or diagonal) to win.</li>
+          <li><strong>You are X.</strong> The computer (or your friend) is O.</li>
+          <li>Players take turns placing one mark on an empty square.</li>
+          <li><strong>Who starts alternates</strong> every round.</li>
+          <li>A full board with no 3 in a row is a draw.</li>
+          <li>Play Medium or Hard to earn points.</li>
+        </ul>
         <div class="modal-actions">
-          <button id="ttt-again" class="primary">Play again</button>
-          <button id="ttt-home" class="secondary">Back to games</button>
+          <button class="primary" type="button" data-close>Got it</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ================= BAGH CHAL ================= -->
-  <section id="bagh-chal" class="view game-view" aria-label="Bagh Chal" hidden>
-    <main class="game bc">
-      <header class="top">
-        <button class="back" aria-label="Back to all games">‹ Games</button>
-        <div class="top-title">
-          <p class="brand">Nepaligamesus</p>
-          <h1>Bagh Chal</h1>
+  <!-- ================= BAGH CHAL =================
+       Setup, top bar, pause and results are built around this board by game-shell.js -->
+  <section id="bagh-chal" class="view game-view ng-dark" aria-label="Bagh Chal" hidden>
+    <div class="game bc gs-stage">
+      <div class="gs-boardarea">
+        <div class="gs-boardpanel bc-panel">
+          <svg id="bc-board" class="bc-board" viewBox="0 0 100 100" role="group" aria-label="Bagh Chal board"></svg>
         </div>
-        <button class="rules-btn" id="bc-rules" aria-label="How to play">?</button>
-      </header>
-
-      <div class="scoreboard bc-scores" aria-label="Series score">
-        <div class="score tiger"><span>🐅 Tiger</span><strong id="bc-score-tiger">0</strong></div>
-        <div class="score draw"><span>Draws</span><strong id="bc-score-draw">0</strong></div>
-        <div class="score goat"><span>🐐 Goat</span><strong id="bc-score-goat">0</strong></div>
       </div>
-
-      <div class="bc-settings">
-        <fieldset class="seg mode-seg" id="bc-mode">
-          <legend class="sr-only">Mode</legend>
-          <label><input type="radio" name="bc-mode" value="pvp"><span>👥 2P</span></label>
-          <label><input type="radio" name="bc-mode" value="cpu" checked><span>🤖 vs CPU</span></label>
-        </fieldset>
-
-        <fieldset class="seg side-seg cpu-only" id="bc-side">
-          <legend class="sr-only">You play as</legend>
-          <label><input type="radio" name="bc-side" value="G" checked><span>🐐 Goats</span></label>
-          <label><input type="radio" name="bc-side" value="T"><span>🐅 Tigers</span></label>
-        </fieldset>
-      </div>
-
-      <!-- Live game counters, right above the board where the eye already is -->
-      <div class="bc-hud">
+      <!-- live counters: kept for screen-reader announcements; the top bar shows the numbers -->
+      <div class="bc-hud" hidden>
         <div class="hud-card hud-place" id="bc-place-card" data-level="ok">
           <p class="hud-label" id="bc-place-label">🐐 To place</p>
           <p class="hud-value"><strong id="bc-to-place">20</strong><span class="hud-of" id="bc-place-of">/20</span></p>
@@ -315,32 +336,12 @@
         </div>
       </div>
       <p class="sr-only" id="bc-live" aria-live="polite"></p>
-
-      <p id="bc-status" class="status bc-status">Goat's turn</p>
-
-      <div class="board-wrap">
-        <svg id="bc-board" class="bc-board" viewBox="0 0 100 100" role="group" aria-label="Bagh Chal board"></svg>
-      </div>
-
-      <div class="actions bc-actions">
-        <button id="bc-undo" class="secondary">↶ Undo</button>
-        <button id="bc-restart">Restart</button>
-        <button id="bc-draw" class="secondary">Draw</button>
-      </div>
-    </main>
-
-    <!-- Game over -->
-    <div class="modal" id="bc-over" role="dialog" aria-modal="true" aria-labelledby="bc-over-title" hidden>
-      <div class="modal-card">
-        <p class="modal-icon" id="bc-over-icon">🐅</p>
-        <h2 id="bc-over-title">Tigers win!</h2>
-        <p id="bc-over-reason" class="modal-sub">5 goats captured</p>
-        <div class="ng-result" id="bc-result"></div>
-        <div class="modal-actions">
-          <button id="bc-again" class="primary">Play again</button>
-          <button id="bc-home" class="secondary">Back to games</button>
-        </div>
-      </div>
+    </div>
+    <!-- moved into the top bar / under the board / pause menu by game-shell.js -->
+    <p id="bc-status" class="status bc-status" aria-live="polite">Goat's turn</p>
+    <div id="bc-under"><button id="bc-undo" class="gs-mini" type="button">↶ Undo</button></div>
+    <div id="bc-scores" aria-label="Series score" hidden>
+      <p>🐅 Tiger <b id="bc-score-tiger">0</b></p><p>Draws <b id="bc-score-draw">0</b></p><p>🐐 Goat <b id="bc-score-goat">0</b></p>
     </div>
 
     <!-- How to play -->
@@ -359,7 +360,7 @@
           <li>Tap a piece to see where it can go. Red rings are captures. Tap it again to cancel.</li>
         </ul>
         <div class="modal-actions">
-          <button id="bc-help-close" class="primary">Got it</button>
+          <button id="bc-help-close" class="primary" data-close>Got it</button>
         </div>
       </div>
     </div>
@@ -616,6 +617,7 @@
 
   <script src="supabase-config.js"></script>
   <script src="online.js"></script>
+  <script src="game-shell.js"></script>
   <script src="script.js"></script>
   <script src="baghchal-logic.js"></script>
   <script src="baghchal.js"></script>
@@ -623,6 +625,7 @@
   <script src="momo.js"></script>
   <script src="account.js"></script>
   <script src="install.js"></script>
+  <script src="slider.js"></script>
   <script src="home.js"></script>
 </body>
 </html>

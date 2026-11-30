@@ -1,6 +1,6 @@
-/* Home: a dark, card-based game hub (nepaligames.). Header with profile,
-   greeting + streak, this week's champion, continue playing, game cards
-   with live crowns, the weekly leaderboard, then Sports and the footer.
+/* Home: a dark, card-based game hub (nepaligames.) with four tabs (Home, Games,
+   Visit Nepal, Leaderboard), a bottom nav, a Nepal photo slider and an animated
+   gradient background (docs/design-spec.md, Part A).
    Game colors (--bagh-*, --momo-*, ...) are also used by the game screens. */
 :root {
   --crimson: #dc143c;
@@ -54,15 +54,28 @@
   --momo-bg: #2e1616;   --momo-ink: #fca5a5;
   --carrom-bg: #1c1f3d; --carrom-ink: #a5b4fc;
   --ttt-bg: #26182f;    --ttt-ink: #f0abfc;
+  --panel: rgba(26, 22, 46, 0.78);
+  --fill: rgba(14, 12, 28, 0.55);
+  --outline: #3a4152;
+  --primary: #7139e0;
+  --primary-press: #5f2dc4;
+  --primary-soft: #a78bfa;
+  --primary-tint: rgba(113, 57, 224, 0.18);
+  --soft-text: #b4b9c6; /* muted text sitting directly on the gradient */
   color: var(--text);
   color-scheme: dark;
 }
-html.on-home, html.on-home body { background: #0d1017; }
+/* On the tabs the page is transparent so the fixed gradient layer (.ng-bg) shows */
+html.on-home { background: #0d1017; }
+html.on-home body { background: transparent; }
 
 .home-view {
-  background: var(--bg);
-  padding-block: 14px 28px;
+  background: transparent;
+  padding-top: 8px;
+  /* room for the bottom nav (64px, more with large text) + safe area */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
+#home, #visit-nepal { padding-top: 0; }
 .home {
   width: 100%;
   min-width: 0;
@@ -102,8 +115,8 @@ html.on-home, html.on-home body { background: #0d1017; }
 .ng-tag { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
 .ng-avatar {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 48px;
+  height: 48px;
   min-height: 0;
   padding: 0;
   border-radius: 50%;
@@ -130,7 +143,7 @@ html.on-home, html.on-home body { background: #0d1017; }
 .ng-banner-link {
   flex: 1;
   min-width: 0;
-  min-height: 38px;
+  min-height: 48px;
   padding: 0;
   border: 0;
   background: none;
@@ -144,8 +157,8 @@ html.on-home, html.on-home body { background: #0d1017; }
 .ng-banner-link b { color: var(--gold-soft); }
 .ng-banner-close {
   flex: none;
-  width: 34px;
-  min-height: 34px;
+  width: 48px;
+  min-height: 48px;
   padding: 0;
   border: 0;
   background: none;
@@ -155,83 +168,28 @@ html.on-home, html.on-home body { background: #0d1017; }
 
 /* ---------- greeting + streak ---------- */
 .ng-greet { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.ng-greet-text { flex: 1 1 13rem; min-width: 0; }
 .ng-hello {
-  margin: 0;
-  display: flex;
+  flex: 1 1 12rem;
   min-width: 0;
+  margin: 0;
   font-size: 1.6rem;
+  font-weight: 800;
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere; /* long names and large text wrap instead of clipping */
 }
-.ng-hello-name { min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; }
-.ng-hello-name:empty { min-width: 0; }
-.ng-hello-pre, .ng-hello-end { flex: none; }
-.ng-greet-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
 .ng-streak {
   flex: none;
-  padding: 8px 12px;
-  border-radius: 14px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 14px;
+  border-radius: 999px;
   background: var(--warm-bg);
   color: var(--warm-ink);
   font-size: 1rem;
   white-space: nowrap;
 }
-
-/* ---------- hero: this week's champion ---------- */
-.ng-hero {
-  position: relative;
-  overflow: hidden;
-  padding: 18px 18px 18px;
-  border-radius: 22px;
-  background:
-    radial-gradient(120% 120% at 100% 0%, rgba(251, 191, 36, 0.18), transparent 50%),
-    var(--hero-bg);
-  border: 1px solid rgba(196, 181, 253, 0.14);
-}
-.ng-hero::after {
-  content: "👑";
-  position: absolute;
-  right: -6px;
-  top: -10px;
-  font-size: 6.5rem;
-  opacity: 0.12;
-  transform: rotate(14deg);
-  pointer-events: none;
-}
-.ng-hero p { margin: 0; }
-.ng-hero-kicker {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--hero-ink);
-}
-.ng-hero-name {
-  margin-top: 10px !important;
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--gold-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ng-hero-pts { margin-top: 4px !important; font-size: 1rem; color: #e4e0f5; }
-.ng-hero[data-state="empty"] .ng-hero-name,
-.ng-hero[data-state="offline"] .ng-hero-name { color: var(--text); font-size: 1.4rem; }
-.ng-hero[data-state="offline"] .ng-hero-pts { color: var(--muted); }
-.ng-hero-btn {
-  margin-top: 14px;
-  min-height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 0;
-  background: #fff;
-  color: #1a1530;
-  font-weight: 800;
-}
-.ng-hero[data-state="me"] .ng-hero-btn { background: var(--gold); }
 
 /* ---------- section titles ---------- */
 .ng-h2 {
@@ -244,52 +202,6 @@ html.on-home, html.on-home body { background: #0d1017; }
   gap: 8px;
 }
 .ng-h2 small { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
-
-/* ---------- continue playing ---------- */
-.ng-continue-row {
-  width: 100%;
-  min-height: 72px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: var(--warm-bg);
-  color: var(--text);
-  text-align: left;
-}
-.ng-continue-icon {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: var(--card-bg, rgba(255,255,255,0.06));
-  color: var(--card-ink, var(--warm-ink));
-  font-size: 1.6rem;
-  overflow: hidden;
-}
-.ng-continue-icon svg { width: 34px; height: 34px; }
-.ng-continue-icon .mini-board { width: 40px; gap: 2px; padding: 2px; }
-.ng-continue-icon .mini-board i { font-size: 0.55rem; border-radius: 3px; }
-.ng-continue-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ng-continue-text b, .ng-continue-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ng-continue-text b { font-size: 1.1rem; }
-.ng-continue-text small { color: var(--muted); font-size: 0.85rem; }
-.ng-continue-play {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--warm-ink);
-  color: #1d1408;
-  font-size: 0.95rem;
-  padding-left: 2px;
-}
 
 /* ---------- popular games: one card per live game ---------- */
 .ng-games { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -479,6 +391,7 @@ html.on-home, html.on-home body { background: #0d1017; }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   animation: toast-in 0.25s ease-out;
 }
+html.on-home .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 @keyframes bob { 50% { transform: translateY(-3px) rotate(-2deg); } }
@@ -487,10 +400,11 @@ html.on-home, html.on-home body { background: #0d1017; }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
 
 @media (hover: hover) {
-  .ng-card:hover, .ng-continue-row:hover { filter: brightness(1.08); }
+  .ng-card:hover { filter: brightness(1.08); }
 }
 @media (prefers-reduced-motion: reduce) {
   .skel, .ng-card-icon .icon, .steam, .mini-board i.on, .toast, .sports-card, .sports-card::after { animation: none; }
+  .tab-view.entering { animation: ng-fade 0.12s ease-out; }
 }
 
 @keyframes tile-in { from { opacity: 0; transform: translateY(18px) scale(0.94); } }
@@ -566,3 +480,565 @@ html.on-home, html.on-home body { background: #0d1017; }
   vertical-align: 1px;
 }
 .sports-go { flex: none; font-size: 1.6rem; line-height: 1; color: #d9b45b; }
+
+/* =====================================================================
+   Part A additions: background, slider, chips, tabs, nav, Visit Nepal
+   ===================================================================== */
+
+@keyframes ng-fade { from { opacity: 0; } }
+
+.ng-dark button:focus-visible, .ng-dark a:focus-visible, .ng-dark summary:focus-visible,
+.ng-segbar label:has(input:focus-visible) {
+  outline: 3px solid var(--primary-soft);
+  outline-offset: 2px;
+}
+
+/* ---------- 1b. background: gradient + 3 drifting glows (transform/opacity only) ---------- */
+body[data-bg="home"] {
+  --bg-1: #160f33; --bg-2: #24104a; --bg-3: #2a0d3a;
+  --bg-a: rgba(219, 39, 119, 0.28); --bg-b: rgba(13, 148, 136, 0.22);
+  --blob-1: #7c3aed; --blob-2: #db2777; --blob-3: #0d9488;
+  --blob-op: 0.35;
+}
+body[data-bg="bagh"] {
+  --bg-1: #1f0f22; --bg-2: #2b1220; --bg-3: #2a160c;
+  --bg-a: rgba(234, 88, 12, 0.30); --bg-b: rgba(245, 158, 11, 0.18);
+  --blob-1: #ea580c; --blob-2: #f59e0b; --blob-3: #7c3aed;
+  --blob-op: 0.30;
+}
+body[data-bg="ttt"] {
+  --bg-1: #1c0d33; --bg-2: #2a0f45; --bg-3: #33102f;
+  --bg-a: rgba(240, 171, 252, 0.22); --bg-b: rgba(124, 58, 237, 0.26);
+  --blob-1: #c026d3; --blob-2: #7c3aed; --blob-3: #f2557a;
+  --blob-op: 0.30;
+}
+body[data-win] { --blob-1: #fbbf24; }
+
+.ng-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  display: none;
+  background-color: #0d1017; /* fallback */
+  background-image:
+    radial-gradient(120% 70% at 85% 0%, var(--bg-a) 0%, transparent 60%),
+    radial-gradient(110% 60% at 0% 100%, var(--bg-b) 0%, transparent 65%),
+    linear-gradient(165deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+}
+html.on-home .ng-bg { display: block; }
+body[data-win] .ng-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 40% at 50% 18%, rgba(251, 191, 36, 0.30), transparent 70%);
+}
+.ng-bg i {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--c) 0%, transparent 65%);
+  opacity: var(--blob-op, 0.35);
+  filter: blur(40px); /* set once, never animated */
+  will-change: transform;
+}
+.ng-bg .b1 { --c: var(--blob-1); top: -28vmax; right: -24vmax; animation: ng-drift1 24s ease-in-out -8s infinite alternate; }
+.ng-bg .b2 {
+  --c: var(--blob-2); bottom: -28vmax; left: -26vmax;
+  animation: ng-drift2 28s ease-in-out -15s infinite alternate, ng-breathe 26s ease-in-out infinite alternate;
+}
+.ng-bg .b3 {
+  --c: var(--blob-3); top: 30%; right: -38vmax;
+  animation: ng-drift3 30s ease-in-out infinite alternate, ng-breathe 22s ease-in-out -6s infinite alternate;
+}
+@keyframes ng-drift1 { to { transform: translate(-12vmax, 8vmax) scale(1.15); } }
+@keyframes ng-drift2 { to { transform: translate(10vmax, -10vmax) scale(0.9); } }
+@keyframes ng-drift3 { to { transform: translate(-6vmax, -12vmax) scale(1.1); } }
+@keyframes ng-breathe { from { opacity: 0.25; } to { opacity: 0.40; } }
+html.bg-paused .ng-bg i { animation-play-state: paused; }
+
+/* reduced motion / low-end: no blobs, their colours baked into the static gradient */
+@media (prefers-reduced-motion: reduce) {
+  .ng-bg i { display: none; }
+  .ng-bg {
+    background-image:
+      radial-gradient(70% 50% at 90% 5%, color-mix(in srgb, var(--blob-1) 20%, transparent), transparent 70%),
+      radial-gradient(70% 50% at 5% 95%, color-mix(in srgb, var(--blob-2) 20%, transparent), transparent 70%),
+      radial-gradient(120% 70% at 85% 0%, var(--bg-a) 0%, transparent 60%),
+      radial-gradient(110% 60% at 0% 100%, var(--bg-b) 0%, transparent 65%),
+      linear-gradient(165deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+  }
+}
+html.no-blur .ng-bg i { display: none; }
+html.no-blur .ng-bg {
+  background-image:
+    radial-gradient(70% 50% at 90% 5%, color-mix(in srgb, var(--blob-1) 20%, transparent), transparent 70%),
+    radial-gradient(70% 50% at 5% 95%, color-mix(in srgb, var(--blob-2) 20%, transparent), transparent 70%),
+    radial-gradient(120% 70% at 85% 0%, var(--bg-a) 0%, transparent 60%),
+    radial-gradient(110% 60% at 0% 100%, var(--bg-b) 0%, transparent 65%),
+    linear-gradient(165deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
+}
+
+/* ---------- full-bleed top (slider / Visit Nepal photo) with logo + profile over it ---------- */
+.ng-top {
+  position: relative;
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+}
+.ng-header-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding: 12px 12px 0 max(16px, env(safe-area-inset-left, 0px));
+  align-items: flex-start;
+  pointer-events: none;
+}
+.ng-header-over > * { pointer-events: auto; }
+.ng-header-over .ng-logo { padding-top: 6px; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), 0 0 12px rgba(0, 0, 0, 0.45); }
+.ng-header-over .ng-logo span { color: #ff8fab; } /* lighter brand pink, readable on bright skies */
+.ng-header-over .ng-avatar-letter { filter: grayscale(1) brightness(2.2); } /* white glyph on the dark disc */
+.ng-header-over .ng-avatar {
+  background: rgba(0, 0, 0, 0.55);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+html.no-blur .ng-header-over .ng-avatar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, 0.55); }
+
+/* ---------- photo slider ---------- */
+.ng-slider {
+  position: relative;
+  overflow: hidden;
+  background: var(--card);
+  touch-action: pan-y; /* vertical scroll stays native, horizontal swipes are ours */
+}
+.ng-slides { display: grid; } /* slides stack in one cell; the tallest text sets the height */
+.ng-slide {
+  grid-area: 1 / 1;
+  position: relative;
+  min-height: clamp(220px, 40vh, 360px);
+  min-height: clamp(220px, 40svh, 360px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 72px max(16px, env(safe-area-inset-left, 0px)) 50px;
+  background: var(--card);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s ease-in-out, visibility 0s linear 0.6s;
+}
+.ng-slide.is-active { z-index: 1; opacity: 1; visibility: visible; transition: opacity 0.6s ease-in-out; }
+.ng-slide.is-prev { z-index: 0; opacity: 1; visibility: visible; transition: none; }
+.ng-slide-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+  -webkit-user-drag: none;
+}
+.ng-slide.loaded .ng-slide-img { opacity: 1; }
+.ng-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.3) 18%, transparent 34%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.45) 40%, transparent 70%);
+}
+.ng-slide-text { position: relative; z-index: 1; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.ng-slide-text p { margin: 0; }
+.ng-slide-place { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+.ng-slide-cap { margin-top: 2px !important; font-size: 0.9rem; line-height: 1.3; color: rgba(255, 255, 255, 0.92); }
+.ng-slide-credit { margin-top: 6px !important; font-size: 0.65rem; font-weight: 500; color: rgba(255, 255, 255, 0.82); }
+.ng-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 0 8px;
+}
+.ng-dot {
+  flex: 0 1 48px;
+  min-width: 0;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.ng-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  transition: width 0.3s ease;
+}
+.ng-dot[aria-current="true"]::before { width: 18px; background: var(--text); }
+.ng-dot:active { transform: none; }
+@media (min-width: 600px) {
+  .ng-top { margin-left: 0; margin-right: 0; }
+  .ng-slider, .ng-visit-hero { border-radius: 0 0 22px 22px; }
+}
+
+/* ---------- quick-play chips: one horizontal row, scrolls if it doesn't fit ---------- */
+.ng-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -16px;
+  padding: 2px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.ng-chips::-webkit-scrollbar { display: none; }
+.ng-chip {
+  flex: none;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ng-chip-continue { background: var(--primary-tint); border-color: rgba(167, 139, 250, 0.45); }
+
+/* banners in the flow, with 48px controls (install card styles live in account.css) */
+.tab-view .ng-install-btn { min-height: 48px; }
+.tab-view .ng-install-close, .tab-view .ng-inapp-close { width: 48px; min-height: 48px; }
+
+/* ---------- popular games section ---------- */
+.ng-popular { display: flex; flex-direction: column; gap: 10px; }
+.ng-popular .ng-h2 { margin-bottom: 0; }
+.ng-popular .ng-soon, .ng-games-tab .ng-soon { margin-top: 0; }
+.ng-soon-card { min-height: 48px; }
+
+/* ---------- Visit Nepal home card ---------- */
+.ng-visit-card {
+  position: relative;
+  width: 100%;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: #fff;
+  text-align: left;
+  overflow: hidden;
+  transition: transform 0.15s ease;
+}
+.ng-visit-card:active { transform: scale(0.98); }
+.ng-visit-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+  z-index: 0;
+}
+.ng-visit-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.66) 55%, rgba(0, 0, 0, 0.3) 100%);
+}
+.ng-visit-card::after { /* one sheen pass, then still */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 236, 190, 0.16) 50%, transparent 65%);
+  z-index: 1;
+  transform: translateX(-100%);
+  animation: sheen 2.4s ease-in-out 0.8s 1;
+  pointer-events: none;
+}
+.ng-visit-title, .ng-visit-sub, .ng-visit-badge { position: relative; z-index: 2; }
+.ng-visit-title { font-size: 1.15rem; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.ng-visit-sub { font-size: 0.85rem; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.ng-visit-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1a1408;
+  background: linear-gradient(180deg, #f1d58a, #d9b45b);
+}
+
+/* ---------- tab header (Games, Leaderboard) ---------- */
+.ng-tabhead {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ng-tabhead h1 { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.ng-games-tab { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- Leaderboard tab ---------- */
+.ng-segbar {
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  background: var(--fill);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+.ng-segbar label { position: relative; display: block; }
+.ng-segbar input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.ng-segbar span {
+  min-height: 48px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 4px 6px;
+  border-radius: 11px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.ng-segbar input:checked + span { background: var(--primary); color: #fff; }
+.ng-segbar:disabled { opacity: 0.5; }
+.ng-segbar:disabled span { cursor: default; }
+
+.ng-champs { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ng-champs:empty { display: none; }
+.ng-champ {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--card-ink) 22%, transparent);
+}
+.ng-champ-game { font-weight: 800; color: var(--card-ink); }
+.ng-champ-who { min-width: 0; color: var(--gold-soft); font-weight: 700; overflow-wrap: anywhere; }
+.ng-champ-who b { color: var(--gold); }
+.ng-champ-who.empty { color: var(--muted); font-weight: 600; }
+.ng-me-card {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--primary-tint);
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+html.no-blur .ng-me-card { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2a1d55; }
+.ng-lb-note { margin: 0; color: var(--soft-text); font-size: 0.9rem; text-align: center; }
+.ng-lb { background: var(--panel); }
+
+/* ---------- Visit Nepal tab ---------- */
+.ng-visit-hero {
+  min-height: clamp(180px, 32vh, 280px);
+  min-height: clamp(180px, 32svh, 280px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--card);
+}
+.ng-visit-hero > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+}
+.ng-visit-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.3) 18%, transparent 34%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.45) 40%, transparent 70%);
+}
+.ng-visit-hero-text {
+  position: relative;
+  z-index: 1;
+  padding: 72px max(16px, env(safe-area-inset-left, 0px)) 16px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.ng-visit-hero-text h1 { margin: 0; font-size: 1.75rem; font-weight: 800; }
+.ng-visit-hero-text p { margin: 2px 0 0; font-size: 0.9rem; color: var(--gold-soft); font-weight: 700; }
+.ng-visit-intro { margin: 0; color: var(--soft-text); line-height: 1.45; }
+
+.ng-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 339px) { .ng-tiles { grid-template-columns: minmax(0, 1fr); } }
+.ng-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.ng-tile-img { position: relative; aspect-ratio: 4 / 3; background: var(--card-2); }
+.ng-tile-img::before { /* placeholder text until the photo arrives */
+  content: attr(data-place);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+.ng-tile-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ng-tile-body { padding: 10px 12px 12px; }
+.ng-tile-body p { margin: 0; }
+.ng-tile-name { font-size: 0.95rem; font-weight: 800; }
+.ng-tile-line { margin-top: 2px !important; font-size: 0.8rem; color: var(--soft-text); line-height: 1.3; }
+.ng-ribbon {
+  position: absolute;
+  top: 20px;
+  right: -42px;
+  width: 156px;
+  padding: 4px 0;
+  transform: rotate(45deg);
+  background: var(--gold);
+  color: #2b1a00;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.ng-credits {
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.ng-credits summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ng-credits-list { margin: 0; padding: 0 0 8px; list-style: none; display: grid; gap: 8px; font-size: 0.82rem; color: var(--soft-text); line-height: 1.4; }
+.ng-credits-list b { color: var(--text); }
+.ng-credits-list a { color: var(--primary-soft); display: inline-block; min-height: 24px; }
+.ng-credits-note { margin: 0 0 14px; font-size: 0.75rem; color: var(--muted); }
+.site-footer a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 8px; }
+
+/* ---------- bottom nav ---------- */
+.ng-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15; /* under the popups (.modal is 20+) */
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+html.no-blur .ng-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(26, 22, 46, 0.94); }
+html:not(.on-home) .ng-nav, html.kb-open .ng-nav { display: none; }
+.ng-nav a {
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  -webkit-tap-highlight-color: transparent;
+}
+.ng-nav-ic {
+  width: 56px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 1.3rem;
+  line-height: 1;
+  transition: background-color 0.2s ease;
+}
+/* never breaks inside a word: shrinks a little on narrow phones with large text, wraps only between words */
+.ng-nav-label {
+  max-width: 100%;
+  font-size: max(10px, min(0.72rem, 3.1vw));
+  text-align: center;
+  line-height: 1.15;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+.ng-nav a[aria-current="page"] { color: var(--primary-soft); }
+.ng-nav a[aria-current="page"] .ng-nav-ic { background: var(--primary-tint); }
+.ng-nav a:active .ng-nav-ic { transform: scale(0.94); }
+
+/* landscape phones: shorter slider and photo header, flatter nav */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ng-slide { min-height: 220px; }
+  .ng-visit-hero { min-height: 160px; }
+  .ng-nav a { min-height: 52px; flex-direction: row; gap: 6px; }
+  .ng-nav-ic { width: 40px; height: 28px; }
+  .home-view { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ng-slide, .ng-slide.is-active, .ng-slide-img, .ng-dot::before, .ng-nav-ic { transition: none; }
+  .ng-visit-card::after { animation: none; display: none; }
+  .sports-card, .sports-card::after { animation: none; }
+}

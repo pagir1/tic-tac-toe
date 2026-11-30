@@ -8,3 +8,13 @@ client_secret*.json
 
 # Design references (not part of the site)
 mock_up*.png
+
+# Design reference for the game flow (not part of the site)
+game-flow-reference.png
+gameplay_reference.jpeg
+
+# Original photos from the owner (only the compressed copies in images/ are published)
+/bunjee.jpg
+/nepal-village.jpg
+/pokhara1.jpg
+/pokhara.webp

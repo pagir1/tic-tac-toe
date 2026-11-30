@@ -1,5 +1,5 @@
 /* Bagh Chal screen. Reuses the Tic Tac Toe layout (.game, .controls, .scoreboard,
-   .board-wrap, .actions) and the orange/cream Bagh Chal tile colors from home.css. */
+   .board-wrap) and the orange/cream Bagh Chal tile colors from home.css. */
 :root {
   --tiger: #ea580c;
   --tiger-strong: #c2410c;
@@ -13,53 +13,6 @@
   :root:not([data-theme="light"]) { --goat-disc: #2a2f3b; --capture: #f87171; --overlay: rgba(0, 0, 0, 0.6); --warn-ink: #fbbf24; --warn-bg: #3a2a0a; }
 }
 :root[data-theme="dark"] { --goat-disc: #2a2f3b; --capture: #f87171; --overlay: rgba(0, 0, 0, 0.6); --warn-ink: #fbbf24; --warn-bg: #3a2a0a; }
-
-.rules-btn {
-  justify-self: end;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  font-weight: 800;
-  color: var(--bagh-ink);
-}
-
-/* ---------- compact top: slim scores + one row of settings ---------- */
-/* On phones the board is the star: everything above it is kept short. */
-.game.bc { gap: 8px; }
-.bc .top h1 { font-size: 1.35rem; }
-.bc .back, .rules-btn { min-height: 40px; }
-.rules-btn { width: 40px; }
-
-.bc-scores { gap: 6px; }
-.bc-scores .score {
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border-radius: 10px;
-}
-.bc-scores .score span { font-size: 0.78rem; white-space: nowrap; }
-.bc-scores .score strong { font-size: 1.05rem; }
-.score.tiger strong { color: var(--tiger); }
-.score.goat strong { color: var(--text); }
-
-.bc-settings {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.game.bc:not(.cpu-mode) .bc-settings { grid-template-columns: 1fr; }
-.bc-settings .seg { padding: 3px; gap: 3px; border-radius: 12px; }
-.bc-settings .seg span { min-height: 38px; padding: 0 4px; font-size: 0.9rem; border-radius: 9px; }
-.side-seg { border-color: color-mix(in srgb, var(--bagh-ink) 35%, transparent); background: var(--bagh-bg); }
-.side-seg span { color: var(--bagh-ink); }
-.side-seg input:checked + span {
-  background: var(--tiger-strong);
-  color: #fff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--tiger-strong) 40%, transparent);
-}
 
 /* ---------- live counters (HUD) right above the board ---------- */
 .bc-hud {
@@ -164,11 +117,7 @@
   100% { transform: scale(1); }
 }
 
-.bc-status { font-size: 1.05rem; min-height: 1.4em; }
-
 /* ---------- board: fills all the space left, centred ---------- */
-.bc .board-wrap { min-height: 260px; }
-#bagh-chal { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); padding-block: 8px; }
 .bc-board {
   width: min(100%, 58dvh);
   width: min(100cqw, 100cqh);
@@ -210,12 +159,6 @@
 
 .bc-hit { fill: transparent; cursor: pointer; outline: none; }
 .bc-hit:focus-visible { stroke: var(--x); stroke-width: 1; }
-
-/* ---------- actions ---------- */
-.bc-actions { grid-template-columns: repeat(3, 1fr); }
-.bc-actions button { min-height: 44px; }
-#bc-restart { background: var(--tiger-strong); border-color: var(--tiger-strong); color: #fff; }
-.bc-actions button:disabled { opacity: 0.45; cursor: default; }
 
 /* ---------- modals ---------- */
 .modal {
@@ -260,7 +203,18 @@
   .hud-card.flash, .hud-slots i.new { animation: none; }
 }
 
-/* Short phone screens: drop the brand line so the board gets the room */
-@media (max-height: 760px) {
-  .bc .brand { display: none; }
+
+/* ---------- Bagh Chal inside the game shell (game-shell.css): the cream/orange board on the dark screen ---------- */
+#bc-board {
+  --bagh-bg: #fff1e0;
+  --bagh-ink: #c2570c;
+  --goat-disc: #ffffff;
+  --capture: #dc2626;
+  --line: #d6d9e0;
+  --x: #2563eb;
+  width: 100%;
+  height: 100%;
+  max-width: none;
 }
+#bagh-chal .bc-panel { padding: 6px; }
+#bagh-chal .gs-status [data-level="critical"] { color: #f87171; }

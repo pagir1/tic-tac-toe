@@ -312,3 +312,26 @@ button:focus-visible, select:focus-visible, .cell:focus-visible {
   .cell.x, .cell.o { animation: none; }
   .cell, button { transition: none; }
 }
+
+/* ---------- Tic Tac Toe inside the game shell (game-shell.css): dark board on the pink/purple screen ---------- */
+#tic-tac-toe {
+  --x: #7aa7ff;
+  --o: #fb7185;
+  --win: rgba(251, 191, 36, 0.3);
+}
+#tic-tac-toe .board { width: 100%; height: 100%; max-width: none; gap: 8px; }
+#tic-tac-toe .cell {
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  color: var(--text);
+}
+#tic-tac-toe .cell.x { color: var(--x); }
+#tic-tac-toe .cell.o { color: var(--o); }
+#tic-tac-toe .cell.win { background: var(--win); border-color: rgba(251, 191, 36, 0.6); }
+@media (hover: hover) {
+  #tic-tac-toe .cell:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+}
+#tic-tac-toe .cell:active:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+#tic-tac-toe .cell:focus-visible { outline: 3px solid var(--primary-soft); }
+.gs-stage.game { background: transparent; border-radius: 0; box-shadow: none; height: auto; }

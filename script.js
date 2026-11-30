@@ -8,34 +8,24 @@ const HUMAN = "X";
 const CPU_DELAY = 350;
 const STORAGE_KEY = "ttt-state";
 
-const gameEl = document.querySelector(".game");
+const gameEl = document.querySelector("#tic-tac-toe .game");
 const boardEl = document.getElementById("board");
 const statusEl = document.getElementById("status");
-// A group of radio-button tabs that reads/writes like a <select>
-function radioGroup(fieldsetId) {
-  const fs = document.getElementById(fieldsetId);
-  const inputs = [...fs.querySelectorAll("input[type=radio]")];
-  return {
-    get value() { return (inputs.find((i) => i.checked) || inputs[0]).value; },
-    set value(v) { const t = inputs.find((i) => i.value === v); if (t) t.checked = true; },
-    addEventListener: (type, fn) => fs.addEventListener(type, fn),
-  };
-}
-const modeEl = radioGroup("mode");             // default in the HTML: vs Computer
-const difficultyEl = radioGroup("difficulty");
+// Mode and difficulty are chosen on the setup screen (game-shell.js) and applied on PLAY
+const modeEl = { value: "cpu" };          // default: vs Computer
+const difficultyEl = { value: "medium" };
 const scoreEls = {
   X: document.getElementById("score-x"),
   O: document.getElementById("score-o"),
   draw: document.getElementById("score-draw"),
 };
 
-const overModal = document.getElementById("ttt-over");
-const pointsNote = document.getElementById("ttt-points-note");
 // Points vs the computer (Medium/Hard only): win 10, draw 3
 const TTT_POINTS = { win: 10, draw: 3 };
 
 let board, current, gameOver, cpuTimer, overTimer;
 let starter = "O"; // flipped to X on the first round
+let round = 0;     // rounds since PLAY on the setup screen (top bar, display only)
 const scores = { X: 0, O: 0, draw: 0 };
 
 // Build the 9 cells once
@@ -79,27 +69,28 @@ function renderScores() {
 function newRound() {
   clearTimeout(cpuTimer); // cancel a pending computer move from the old round
   clearTimeout(overTimer);
-  overModal.hidden = true;
   board = Array(9).fill(null);
   starter = starter === "X" ? "O" : "X"; // alternate who opens
   current = starter;
   gameOver = false;
   gameEl.classList.toggle("cpu-mode", isCpuMode());
-  updatePointsNote();
   cells.forEach((c, i) => {
     c.textContent = "";
     c.className = "cell";
     c.disabled = false;
     c.setAttribute("aria-label", `Cell ${i + 1}, empty`);
   });
+  round++;
+  tttShell?.setStatus(`Round ${round}`);
   setStatus();
   maybeCpuTurn();
 }
 
 function setStatus(text) {
+  statusEl.classList.toggle("is-cpu", !text && isCpuMode() && current === CPU);
   if (text) return (statusEl.textContent = text);
   if (isCpuMode()) {
-    statusEl.textContent = current === CPU ? "Computer is thinking…" : "Your turn (X)";
+    statusEl.textContent = current === CPU ? "Computer's turn ⭕" : "Your turn ❌";
   } else {
     statusEl.textContent = `${current}'s turn`;
   }
@@ -169,26 +160,22 @@ function endRound({ player, line }) {
   reportRound(player);
 }
 
-function updatePointsNote() {
-  pointsNote.hidden = !(isCpuMode() && difficultyEl.value === "easy");
-}
-
 // Streak for every round; points and the result popup only vs the computer
 function reportRound(player) {
   if (!isCpuMode()) {
     window.ngReportResult?.({ game: "tic-tac-toe", mode: "pvp" });
+    overTimer = setTimeout(() => tttShell?.showResults({
+      outcome: player === "draw" ? "draw" : "win", cpu: false,
+      title: player === "draw" ? "Draw" : `${player} wins`,
+      icon: player === "draw" ? "🤝" : player === "X" ? "❌" : "⭕",
+    }), player === "draw" ? 500 : 900);
     return;
   }
   const outcome = player === "draw" ? "draw" : player === HUMAN ? "win" : "loss";
   const easy = difficultyEl.value === "easy";
   const points = easy ? 0 : TTT_POINTS[outcome] || 0;
-  const icon = { win: "🎉", draw: "🤝", loss: "🤖" }[outcome];
-  const title = { win: "You win!", draw: "It's a draw", loss: "Computer wins" }[outcome];
   overTimer = setTimeout(() => {
-    document.getElementById("ttt-over-icon").textContent = icon;
-    document.getElementById("ttt-over-title").textContent = title;
-    overModal.hidden = false;
-    document.getElementById("ttt-again").focus();
+    tttShell?.showResults({ outcome, cpu: true });
     window.ngReportResult?.({
       game: "tic-tac-toe", mode: "cpu", points, win: outcome === "win",
       note: easy ? "Play Medium or Hard to earn points" : "",
@@ -247,27 +234,64 @@ function minimax(b, depth, isMax) {
   return best;
 }
 
-// ---------- wiring ----------
+// ---------- wiring (setup, top bar, pause and results: game-shell.js) ----------
 
-document.getElementById("restart").addEventListener("click", newRound);
-document.getElementById("reset").addEventListener("click", () => {
+document.getElementById("reset").addEventListener("click", async () => {
+  if (!(await tttShell.confirm({ title: "Reset scores?", body: "X, Draws and O go back to 0.", ok: "Reset", cancel: "Keep" }))) return;
   Object.keys(scores).forEach((k) => (scores[k] = 0));
   renderScores();
   saveState();
   starter = "O"; // next round starts with X
-  newRound();
 });
-modeEl.addEventListener("change", () => {
+
+// PLAY on the setup screen / Restart / PLAY AGAIN
+function startFromShell(setup, { fresh }) {
+  const modeChanged = setup.mode !== modeEl.value;
+  modeEl.value = setup.mode;
+  difficultyEl.value = setup.difficulty;
   saveState();
-  starter = "O";
-  newRound();
-});
-difficultyEl.addEventListener("change", () => { saveState(); updatePointsNote(); });
-document.getElementById("ttt-again").addEventListener("click", newRound);
-document.getElementById("ttt-home").addEventListener("click", () => {
-  overModal.hidden = true;
-  newRound();
-  document.getElementById("back").click();
+  if (fresh) round = 0;
+  if (modeChanged) {
+    starter = "O"; // as before: a new mode starts with X
+    newRound();
+  } else if (fresh && !gameOver && !board.some(Boolean)) {
+    // the untouched board from before: play it (keeps who starts)
+    round = 1;
+    tttShell.setStatus(`Round ${round}`);
+    gameEl.classList.toggle("cpu-mode", isCpuMode());
+    setStatus();
+    maybeCpuTurn();
+  } else {
+    newRound();
+  }
+}
+
+const tttShell = window.GameShell?.register({
+  id: "tic-tac-toe",
+  title: "Tic Tac Toe",
+  icon: "❌",
+  bg: "ttt",
+  theme: "#1c0d33",
+  modes: [{ value: "cpu", label: "🤖 vs Computer" }, { value: "pvp", label: "👥 2 Players" }],
+  difficulty: {
+    label: "Difficulty",
+    options: [{ value: "easy", label: "Easy" }, { value: "medium", label: "Medium" }, { value: "hard", label: "Hard" }],
+    note: { value: "easy", text: "Play Medium or Hard to earn points" },
+  },
+  getSetup: () => ({ mode: modeEl.value, difficulty: difficultyEl.value }),
+  start: startFromShell,
+  pause() {
+    clearTimeout(cpuTimer);
+  },
+  resume() {
+    if (!gameOver && isCpuMode() && current === CPU) maybeCpuTurn();
+  },
+  inProgress: () => !gameOver && board.some(Boolean),
+  isOver: () => gameOver,
+  turnEl: statusEl,
+  scoreEl: document.getElementById("ttt-scores"),
+  helpEl: document.getElementById("ttt-help"),
+  resultId: "ttt-result",
 });
 
 loadState();

@@ -1,0 +1,536 @@
+/* GameShell: setup sheet, full-screen play, pause, results and confirm, shared by
+   every game that registers with game-shell.js (docs/design-spec.md, section 4).
+   Game screens are always dark and sit on the gradient background (.ng-bg). */
+
+/* ---------- background: show the gradient layer on game screens ---------- */
+html.on-gs { background: #0d1017; }
+html.on-gs body { background: transparent; }
+html.on-gs .ng-bg { display: block; }
+html.gs-playing .ng-bg i, html.gs-playing .ng-bg { animation-play-state: paused; } /* glows rest while playing */
+
+/* ---------- the game view fills the screen (100dvh, safe areas inside) ---------- */
+.gs-view {
+  --scrim: rgba(14, 10, 30, 0.55);
+  --scrim-solid: rgba(14, 10, 30, 0.92);
+  --board-panel: rgba(26, 22, 46, 0.86);
+  --gs-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  display: block;
+  background: transparent;
+  overflow: hidden;
+}
+
+/* ---------- stage: top bar, square board, optional row under it ---------- */
+.gs-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: auto;
+  max-width: none;
+  min-height: 0;
+  margin: 0 auto;
+  padding: max(8px, var(--safe-t)) max(12px, var(--safe-r)) max(10px, var(--safe-b)) max(12px, var(--safe-l));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "bar" "board" "under";
+  gap: 8px;
+  text-align: left;
+  transform-origin: 50% 45%;
+  transition: filter 0.3s var(--gs-ease), transform 0.3s var(--gs-ease);
+}
+.gs-view:not([data-phase="playing"]) .gs-stage { filter: blur(12px); transform: scale(0.96); }
+
+.gs-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--scrim);
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.3s var(--gs-ease);
+}
+.gs-view[data-phase="playing"] .gs-scrim, .gs-view[data-phase="idle"] .gs-scrim { opacity: 0; }
+/* results sit right on the board: a deeper scrim keeps the lines readable */
+.gs-view[data-phase="results"] { --scrim: rgba(14, 10, 30, 0.8); }
+#bagh-chal.gs-view { --scrim: rgba(14, 10, 30, 0.72); } /* the cream board is bright */
+#bagh-chal.gs-view[data-phase="results"] { --scrim: rgba(14, 10, 30, 0.86); }
+
+/* slow devices / reduced transparency: a darker scrim instead of the blur */
+html.no-blur .gs-view:not([data-phase="playing"]) .gs-stage { filter: none; }
+html.no-blur .gs-scrim { background: var(--scrim-solid); }
+
+/* top bar: status (left) + turn line, pause circle (right) */
+.gs-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  max-width: 560px;
+  width: 100%;
+  justify-self: center;
+}
+.gs-bar-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gs-status {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.gs-status b { font-weight: 800; }
+.gs-status [data-level="low"] { color: var(--warn-ink, #fbbf24); }
+.gs-status [data-level="critical"] { color: #f87171; }
+.gs-status .flash { display: inline-block; animation: gs-flash 0.6s ease-out; }
+@keyframes gs-flash { 30% { transform: scale(1.35); } }
+.gs-turn {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #d7dae3;
+  text-align: left;
+}
+.gs-turn.is-cpu { color: var(--soft-text, #b4b9c6); }
+.gs-turn.is-cpu::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: gs-dots 1.2s steps(4) infinite; }
+@keyframes gs-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+.gs-pause {
+  flex: none;
+  width: 48px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.gs-pause span {
+  width: 32px;
+  height: 32px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background:
+    linear-gradient(#fff, #fff) calc(50% - 4px) 50% / 3px 12px no-repeat,
+    linear-gradient(#fff, #fff) calc(50% + 4px) 50% / 3px 12px no-repeat;
+}
+
+/* board: as big as the space allows, always square and centred */
+.gs-boardarea {
+  grid-area: board;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.gs-boardpanel {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  max-width: 560px;
+  max-height: 560px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--board-panel);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: grid;
+}
+.gs-boardpanel > * { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+
+/* the small row under the board (Bagh Chal: Undo) */
+.gs-under { grid-area: under; display: flex; justify-content: center; gap: 8px; min-height: 48px; }
+.gs-view:not([data-phase="playing"]) .gs-under { visibility: hidden; }
+.gs-mini {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  border: 1px solid var(--outline);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.gs-mini:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- overlay layers ---------- */
+.gs-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, var(--safe-t)) max(12px, var(--safe-r)) max(12px, var(--safe-b)) max(12px, var(--safe-l));
+  animation: gs-fade 0.2s ease-out;
+}
+.gs-confirm { z-index: 4; background: rgba(8, 6, 18, 0.55); }
+@keyframes gs-fade { from { opacity: 0; } }
+
+/* buttons: 1 purple -> outlined -> plain text */
+.gs-view .gs-primary, .gs-view .gs-outline, .gs-view .gs-text {
+  width: 100%;
+  font-family: inherit;
+  text-align: center;
+}
+.gs-primary {
+  min-height: 64px;
+  border: 0;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #8150f0, #6a32d8) var(--primary);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 28px rgba(113, 57, 224, 0.55), 0 0 0 1px rgba(167, 139, 250, 0.35);
+}
+.gs-primary:active { background: var(--primary-press); }
+.gs-outline {
+  min-height: 52px;
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.gs-outline:disabled { opacity: 0.45; }
+.gs-danger { color: #f87171; }
+.gs-text {
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.gs-view button:focus-visible, .gs-view .gs-seg label:has(input:focus-visible), .gs-choice:has(input:focus-visible) .gs-choice-box {
+  outline: 3px solid var(--primary-soft);
+  outline-offset: 2px;
+}
+
+/* ---------- setup sheet ---------- */
+/* While setting up, the blurred real board sits right under the top bar so its top part
+   shows above the sheet; on PLAY it glides back to the centre (game-shell.js). */
+.gs-view[data-phase="setup"] .gs-boardarea { place-items: start center; }
+.gs-setup { align-items: flex-end; padding-bottom: 0; }
+.gs-sheet {
+  width: 100%;
+  max-width: 440px;
+  /* leave a strip of the board visible; the body scrolls and PLAY stays visible */
+  max-height: calc(100% - max(120px, 22svh));
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+  animation: card-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transition: opacity 0.3s var(--gs-ease), transform 0.3s var(--gs-ease);
+}
+html.no-blur .gs-sheet, html.no-blur .gs-card { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(26, 22, 46, 0.97); }
+.gs-setup.gs-out { pointer-events: none; }
+.gs-setup.gs-out .gs-sheet { opacity: 0; transform: translateY(32px); }
+.gs-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gs-sheet-foot {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 12px 20px max(12px, var(--safe-b));
+  border-top: 1px solid var(--line);
+}
+.gs-sheet-foot .gs-primary { margin-bottom: 4px; }
+.gs-head { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.gs-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 1.9rem;
+  background: var(--primary-tint);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+}
+.gs-title { margin: 4px 0 0; font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
+.gs-crown { margin: 0; min-height: 1.3em; font-size: 0.95rem; font-weight: 800; color: var(--gold); overflow-wrap: anywhere; }
+.gs-crown.muted { color: var(--muted); font-weight: 600; }
+.gs-crown .skel { width: 11em; }
+.gs-you { margin: 0; font-size: 0.85rem; color: var(--soft-text); }
+.gs-opts { display: flex; flex-direction: column; gap: 12px; }
+.gs-group { display: flex; flex-direction: column; gap: 8px; }
+.gs-label { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.gs-note, .gs-pass { margin: 0; font-size: 0.9rem; color: var(--soft-text); text-align: center; }
+.gs-pass { min-height: 48px; display: grid; place-items: center; }
+.gs-setup[data-mode="pvp"] .gs-cpu-only { display: none; }
+.gs-setup:not([data-mode="pvp"]) .gs-pvp-only { display: none; }
+
+/* segmented control (mode, difficulty) */
+.gs-seg {
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  background: var(--fill);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  min-width: 0;
+}
+.gs-seg label { position: relative; min-width: 0; border-radius: 10px; }
+.gs-seg input, .gs-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.gs-seg span {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--soft-text);
+  transition: background 0.15s, color 0.15s;
+}
+.gs-seg input:checked + span { background: var(--primary); color: #fff; }
+
+/* choice cards (Play as) */
+.gs-cards { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
+.gs-choice { position: relative; min-width: 0; }
+.gs-choice-box {
+  position: relative;
+  min-height: 112px;
+  height: 100%;
+  padding: 12px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--outline);
+  background: var(--fill);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+.gs-choice-ic { font-size: 2.2rem; line-height: 1.1; }
+.gs-choice-name { font-size: 1rem; font-weight: 800; }
+.gs-choice-sub { font-size: 0.8rem; color: var(--soft-text); line-height: 1.25; }
+.gs-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  display: none;
+  place-items: center;
+}
+.gs-choice input:checked + .gs-choice-box {
+  border: 2px solid var(--primary-soft);
+  background: var(--primary-tint);
+  padding: 11px 9px;
+}
+.gs-choice input:checked + .gs-choice-box .gs-check { display: grid; animation: pop 0.18s ease-out; }
+
+/* ---------- pause + confirm cards ---------- */
+.gs-card {
+  width: min(100%, 320px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 22px 20px 14px;
+  border-radius: 20px;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  animation: card-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.gs-card-title { margin: 0 0 8px; font-size: 1.75rem; font-weight: 800; }
+.gs-card .gs-primary { margin-bottom: 4px; }
+.gs-card-sm .gs-card-title { font-size: 1.35rem; margin-bottom: 0; }
+.gs-cf-body { margin: 0 0 10px; color: var(--soft-text); }
+
+/* compact series score + reset, at the bottom of the pause card */
+.gs-scoreline {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 10px;
+  font-size: 0.9rem;
+  color: var(--soft-text);
+  font-variant-numeric: tabular-nums;
+}
+.gs-scoreline p { margin: 0; }
+.gs-scoreline b { color: var(--text); font-weight: 800; }
+.gs-scoreline button {
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--primary-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- results ---------- */
+.gs-results { align-items: stretch; padding-top: 0; padding-bottom: 0; }
+.gs-res {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.gs-res-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: max(24px, var(--safe-t)) 8px 12px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+.gs-res-inner { margin-block: auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gs-res-foot { flex: none; display: grid; gap: 8px; padding: 8px 4px max(12px, var(--safe-b)); }
+.gs-res-foot .gs-primary { margin-bottom: 4px; }
+.gs-share-slot:empty { display: none; }
+.gs-res-icon { margin: 0; font-size: 4rem; line-height: 1.1; filter: grayscale(0.4); opacity: 0.85; }
+.gs-res-icon.gold { filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.55)); opacity: 1; animation: pop 0.3s ease-out; }
+.gs-res-label {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--soft-text);
+}
+.gs-res-win .gs-res-label { color: var(--gold); }
+.gs-res-pvp .gs-res-label { font-size: 2rem; font-weight: 900; letter-spacing: 0.02em; text-transform: none; color: var(--text); }
+.gs-res-reason { margin: 0 0 4px; font-size: 0.9rem; color: var(--soft-text); }
+
+/* points block (markup from account.js): one huge white number, then the lines */
+.gs-results .ng-result { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.gs-results .ng-result-pts { order: 1; font-size: min(4.5rem, 19vw); font-weight: 900; line-height: 1; white-space: nowrap; color: var(--text) !important; font-variant-numeric: tabular-nums; }
+.gs-results .ng-result-pts.zero { font-size: 1.5rem; font-weight: 800; color: var(--muted) !important; }
+.gs-results .ng-result-note { order: 2; font-size: 0.9rem; color: var(--soft-text); }
+.gs-results .ng-result-status { order: 3; font-size: 1.15rem; font-weight: 500; color: var(--text); }
+.gs-results .ng-result-status.warn { color: var(--gold); font-size: 0.95rem; font-weight: 600; }
+.gs-results .ng-result-status.muted { color: var(--soft-text); font-size: 0.95rem; }
+/* not saved (daily limit, offline, too soon): no big number, the message takes its place */
+.gs-results .gs-unsaved .ng-result-pts { display: none; }
+.gs-results .gs-unsaved .ng-result-status { order: 1; font-size: 1.25rem; font-weight: 700; }
+.gs-results .ng-result-crown { order: 4; margin: 4px 0 0 !important; padding: 10px 18px; border-radius: 999px; font-size: 1.05rem; }
+.gs-results .ng-result-link { order: 5; min-height: 48px; font-size: 0.9rem; color: var(--primary-soft); }
+.gs-results .ng-share {
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* ---------- How to play popups on game screens: dark card, purple button ---------- */
+.gs-view .modal { z-index: 5; position: absolute; background: rgba(8, 6, 18, 0.6); }
+.gs-view .modal-card { background: #1b1730; border: 1px solid rgba(255, 255, 255, 0.08); }
+.gs-view .modal-actions .primary {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---------- landscape phones: status column on the left, board uses the full height ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .gs-stage {
+    grid-template-columns: minmax(140px, 30%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "bar board" "under board";
+    column-gap: 16px;
+  }
+  .gs-bar { flex-direction: column; align-items: stretch; justify-content: space-between; height: 100%; }
+  .gs-bar-text { flex: 0 1 auto; }
+  .gs-pause { align-self: flex-start; }
+  .gs-status { font-size: 1rem; }
+  .gs-under { justify-content: flex-start; }
+  .gs-boardpanel { padding: 6px; }
+
+  .gs-view[data-phase="setup"] .gs-boardarea { place-items: center end; }
+  .gs-setup { align-items: stretch; justify-content: flex-start; padding-bottom: max(8px, var(--safe-b)); }
+  .gs-sheet { max-width: min(440px, 54%); max-height: 100%; border-radius: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .gs-sheet-foot { grid-template-columns: 1fr 1fr; padding: 10px 14px max(10px, var(--safe-b)); }
+  .gs-sheet-foot .gs-primary { grid-column: 1 / -1; }
+  .gs-sheet-foot .gs-outline, .gs-sheet-foot .gs-text { font-size: 1rem; }
+  .gs-sheet-body { padding: 14px 16px; gap: 10px; }
+  .gs-icon { width: 44px; height: 44px; font-size: 1.5rem; }
+  .gs-title { font-size: 1.4rem; }
+  .gs-choice-box { min-height: 96px; }
+
+  .gs-results { padding-top: max(8px, var(--safe-t)); padding-bottom: max(8px, var(--safe-b)); align-items: center; }
+  .gs-res { flex-direction: row; max-width: 760px; max-height: 100%; gap: 16px; align-items: center; }
+  .gs-res-body { flex: 1; padding: 8px; max-height: 100%; }
+  .gs-res-foot { width: 280px; padding: 8px 0; }
+  .gs-results .ng-result-pts { font-size: min(3.5rem, 9vw); }
+  .gs-res-icon { font-size: 3rem; }
+}
+
+/* narrow phones: status a bit smaller, may wrap to 2 lines (numbers never cut) */
+@media (max-width: 380px) {
+  .gs-status { font-size: 1rem; }
+  .gs-stage { padding-left: max(10px, var(--safe-l)); padding-right: max(10px, var(--safe-r)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-stage, .gs-scrim, .gs-sheet, .gs-seg span, .gs-choice-box { transition: none; }
+  .gs-view:not([data-phase="playing"]) .gs-stage { transform: none; }
+  .gs-layer, .gs-sheet, .gs-card, .gs-res-icon.gold, .gs-status .flash,
+  .gs-choice input:checked + .gs-choice-box .gs-check { animation: none; }
+  .gs-layer { animation: gs-fade 0.12s ease-out; }
+  .gs-turn.is-cpu::after { animation: none; content: "…"; }
+}

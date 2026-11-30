@@ -3,7 +3,7 @@
 // installed app always gets the newest version), and the saved copy is only used
 // when there's no connection. Supabase (scores, sign-in) is never cached.
 
-const CACHE = "nepaligames-v2"; // bump to clear old saved copies
+const CACHE = "nepaligames-v6"; // bump to clear old saved copies
 const APP_FILES = [
   "./",
   "index.html",
@@ -12,8 +12,10 @@ const APP_FILES = [
   "baghchal.css",
   "momo.css",
   "account.css",
+  "game-shell.css",
   "supabase-config.js",
   "online.js",
+  "game-shell.js",
   "script.js",
   "baghchal-logic.js",
   "baghchal.js",
@@ -21,6 +23,7 @@ const APP_FILES = [
   "momo.js",
   "account.js",
   "install.js",
+  "slider.js",
   "home.js",
   "privacy.html",
   "manifest.webmanifest",
@@ -28,6 +31,8 @@ const APP_FILES = [
   "icons/icon-512.png",
   "icons/apple-touch-icon.png",
   "icons/favicon-32.png",
+  // only the first slider photo; the other Nepal photos are saved the first time they load (fetch handler below)
+  "images/nepal/annapurna-village.webp",
 ];
 
 self.addEventListener("install", (event) => {
