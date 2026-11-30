@@ -8,13 +8,25 @@
 
 ## Home screen
 
-- Dark, card-based design: the **nepaligames.** logo, your profile letter, and "Namaste, [name]! 🙏"
-- **🔥 Streak** chip counting the days in a row you've played (on this device)
-- **This week's champion**: the player with the most points across all games, with a **Beat them →** button that opens the game where you're closest to the crown (or **Defend your crown →** if it's you)
-- **Continue playing**: one tap back into your last game
-- **Game cards** with a gold **👑 champion · points** line, **You: [points] · #[rank]**, and how many points you need to take the crown
-- **Weekly leaderboard**: top 5 players with 🥇🥈🥉, plus a highlighted "You" row if you're further down. Resets every Monday (Nepal time)
+- Dark design on a slowly moving sunset gradient (indigo, violet and plum), with the **nepaligames.** logo and your profile letter at the top right
+- **Nepal photo slider** across the top: Annapurna region, Pokhara, Phewa Lake, Kusma (Parbat), Upper Mustang, Kathmandu Durbar Square, Lumbini and Chitwan. Each slide shows the place, a short line and a small photo credit. It fades every 5 seconds, can be swiped, pauses while touched, and has dots. Only the first photo loads straight away; a dark placeholder with the place name shows until a photo arrives
+- "Namaste, [name]! 🙏" with the **🔥 streak** chip (days in a row you've played, on this device), then the guest banner and the Install card
+- **Quick chips**: ▶ Continue [last game] (once you've played), 🐐 Quick Bagh Chal and ❌⭕ Quick Tic Tac Toe. They open the game's setup screen with your last choices already picked
+- **Popular games**: Bagh Chal, Tic Tac Toe, Momo Rush and Sports (NBA predictions), then a **Visit Nepal** card and the coming-soon games
+- **Bottom tabs**: 🏠 Home, 🎮 Games, 🏔️ Visit Nepal and 🏆 Leaderboard. The phone's back button moves between tabs and games. The tabs are hidden during a game
+  - **Games**: every live game as a large card, then the coming-soon games
+  - **Leaderboard**: the weekly top 5 with 🥇🥈🥉 and a highlighted "You" row, the champion of each game, and "You: X pts · #rank", with an All games / Bagh Chal / Tic Tac Toe switch. Resets every Monday (Nepal time)
+  - **Visit Nepal** (coming soon): a photo header, a short intro, preview tiles for Pokhara, Kusma (Parbat), Mustang, the Everest region, Kathmandu Valley, Lumbini and Chitwan, and the photo credits
 - Loads quickly with light placeholders, refreshes whenever you come back to the home screen, and shows **Scores offline** when the internet or Supabase can't be reached (the games still work)
+- With **Reduce motion** turned on, the slider doesn't move by itself and the background, zoom and slide animations stay still
+
+## Game screens (Bagh Chal and Tic Tac Toe)
+
+- **Setup**: the game's board blurred behind a panel with the game's 👑 champion and your points and rank. Bagh Chal: play as 🐐 Goats or 🐅 Tigers. Tic Tac Toe: Easy, Medium or Hard ("Play Medium or Hard to earn points"). Both: vs Computer or 2 Players ("Pass the phone between turns"). A big purple **PLAY** button, How to play and ← Back. Your last choices are remembered for each game
+- **Full screen while playing**: everything else is hidden. A slim top bar shows the status (Bagh Chal: goats left and captured; Tic Tac Toe: round number), whose turn it is, and ⏸. The board fills the screen, also on phones turned sideways. On Android Chrome the browser goes full screen too
+- **Pause** (⏸ or the phone's back button): Resume, Restart, Change setup, Exit to home, and Draw in Bagh Chal, plus the series scores. Leaving a game you've started asks "Leave this game? Progress will be lost."
+- **Results**: 🏆 YOU WON / Computer wins / Draw, the points you earned, "Your week: X pts · #rank", 👑 and confetti when you take the crown, then PLAY AGAIN, Challenge a friend 📤 (after a win), Change setup and Home. Guests see the "Save your scores" line; the daily-limit message shows in place of the points
+- The setup, pause and results screens are shared parts (`game-shell.js`), so other games can use them later
 
 ## Players and accounts
 
@@ -51,10 +63,9 @@ The server only accepts these point values, saves at most one result per player 
 
 - **2 Players** on the same device, or **vs Computer**
 - Computer difficulty: **Easy** (random), **Medium** (mostly smart), **Hard** (unbeatable minimax)
-- Players alternate who goes first each round
-- Scoreboard for X, O and draws, saved in the browser between visits
-- Result popup after games against the computer, with your points
-- Winning line highlight, light and dark mode, keyboard and screen-reader friendly
+- You are X; who goes first alternates each round
+- Scoreboard for X, O and draws (in the pause menu), saved in the browser between visits
+- Winning line highlight, keyboard and screen-reader friendly
 
 ## Bagh Chal
 
@@ -62,9 +73,9 @@ The server only accepts these point values, saves at most one result per player 
 - 4 tigers vs 20 goats, with a placement phase then a movement phase
 - Tigers win with 5 captures; goats win by trapping every tiger
 - **2 Players**, or **vs Computer** playing either side
-- Big board centred on phone screens, with live counters right above it: goats left to place (a 20-mark bar) and goats captured (5 slots that fill up). They turn amber, then red, as goats run short or captures pile up
-- Move hints (red rings show captures), animated moves, undo, draw, restart, how-to-play guide
-- Tiger / Goat / Draw series scores saved in the browser
+- Warm cream and orange board that fills the screen, with goats left and captured in the top bar
+- Move hints (red rings show captures), animated moves, undo under the board, draw and restart in the pause menu, how-to-play guide
+- Tiger / Goat / Draw series scores (in the pause menu), saved in the browser
 
 ## Momo Rush
 
@@ -85,7 +96,13 @@ The server only accepts these point values, saves at most one result per player 
 | File | Purpose |
 |------|---------|
 | `index.html` | Home screen, each game's screen, account popups, link-preview tags |
-| `home.css` / `home.js` | Home screen: champion, game cards, leaderboard, streak, screen switching |
+| `home.css` / `home.js` | Home screen, bottom tabs, Games / Leaderboard / Visit Nepal tabs, streak, moving background, screen switching and the back button |
+| `slider.js` | Nepal photo slider, Visit Nepal tiles and the photo credits list (all photo data is in one list at the top) |
+| `game-shell.js` / `game-shell.css` | Shared game screens: setup, full-screen top bar, pause menu, results |
+| `images/nepal/` | Nepal photos as WebP (a slide and a smaller tile version of each, all under 200 KB) |
+| `credits.md` | Author, source and license of every photo |
+| `docs/` | Design spec and test reports for the redesign |
+| `.claude/agents/` | Claude Code helper agents used to build it (designer, photos, two engineers, tester, reviewer) |
 | `supabase-config.js` | Supabase project URL and **publishable** key (safe to be public) |
 | `online.js` | Supabase connection: guest and saved logins, names, scores, leaderboards, "Scores offline" |
 | `account.js` / `account.css` | Name popup, sign-in, profile menu, result-screen points, Challenge a friend, confetti |
@@ -101,6 +118,10 @@ The server only accepts these point values, saves at most one result per player 
 | `momo.js` / `momo.css` | Momo Rush screen: game loop, customers, plate, effects, best score |
 | `supabase/setup.sql` | Database setup: tables, security rules, points rules, leaderboards, daily guest clean-up |
 | `supabase/unique-names.sql` | Unique names and name suggestions (also included in `setup.sql`) |
+
+## Photos
+
+Three photos (Kusma, Annapurna region, Pokhara lakeside) are the site owner's own. The others come from Wikimedia Commons under Creative Commons licenses (CC BY / CC BY-SA). Every photo's author, link and license is in [`credits.md`](credits.md) and in the credits list on the Visit Nepal tab, and each slide shows its credit. New photos must have a free license, really show the place named, be added to `credits.md`, and be under 200 KB as WebP. Original full-size photos and design mockups stay out of the repository (`.gitignore`).
 
 ## Supabase setup
 
